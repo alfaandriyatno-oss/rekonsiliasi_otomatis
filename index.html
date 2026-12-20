@@ -68,6 +68,9 @@ td select{min-width:230px}
 .wrap td:first-child{white-space:nowrap}
 @media print{:root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#fff;--card:#fff;--ink:#000;--line:#bbb;--mut:#333;--okbg:#fff;--okbg:#fff;--badbg:#fff;color-scheme:light}main>h1,main>p.sub,main>.grid,main>.card,#out>.card:first-child,#det,.noprint{display:none!important}body{background:#fff}.rpt{break-inside:avoid}#rep>*:not(.rpt):not(.printonly){display:none!important}.printonly{display:block!important}.printonly table{font-size:10.5px;min-width:0}.printonly h2,.printonly h3{break-after:avoid;margin:14px 0 6px}.printonly h2{font-size:17px}.printonly h3{font-size:13px}}
 .printonly{display:none}
+@page{size:A4 landscape;margin:10mm}
+.tpl{overflow-x:auto}.tpl table{font-size:12px;min-width:1150px}.tpl th{background:#d9d9d9;color:#000;position:static}.tpl td,.tpl th{border:1px solid var(--line);padding:5px 7px}.tg{background:#C6E0B4;color:#000}.tp{background:#F8CBAD;color:#000}.neg{color:#d32f2f}.tt td{font-weight:700;background:#d9d9d9;color:#000}.tpl .hd{font-weight:600;margin:0 0 8px}.tpl td:nth-child(1),.tpl td:nth-child(8){white-space:nowrap}
+@media print{.printonly .tpl table{min-width:0;font-size:8.5px}.tpl td,.tpl th{padding:2px 4px;border-color:#888}.printonly .tpl{overflow:visible}}
 </style>
 </head>
 <body>
@@ -116,7 +119,7 @@ async function loadPdf(k,file){
       let cur=null;
       its.forEach(i=>{if(!cur||Math.abs(cur.y-i.y)>3){cur={y:i.y,p,its:[]};lines.push(cur)}cur.its.push(i)});
     }
-    const rows=lines.map(l=>{const c=[];l.its.sort((a,b)=>a.x-b.x).forEach(i=>{const t=c[c.length-1];if(t&&i.x-t.xr<4&&mny(t.s)===mny(i.s)){t.s+=' '+i.s;t.xr=i.x+i.w}else c.push({s:i.s,xl:i.x,xr:i.x+i.w,y:i.y})});c.p=l.p;c.y=l.y;return c}).filter(c=>c.length);
+    const rows=lines.map(l=>{const c=[];l.its.sort((a,b)=>a.x-b.x).forEach(i=>{const t=c[c.length-1];if(t&&i.x-t.xr<4&&i.x-t.xr>-2&&mny(t.s)===mny(i.s)){t.s+=' '+i.s;t.xr=i.x+i.w}else c.push({s:i.s,xl:i.x,xr:i.x+i.w,y:i.y})});c.p=l.p;c.y=l.y;return c}).filter(c=>c.length);
     if(!rows.length)throw new Error('PDF tidak berisi teks (kemungkinan hasil scan). Gunakan PDF asli dari sistem atau bank, atau file Excel.');
     const isHead=c=>Object.keys(KEYS).filter(f=>c.some(x=>KEYS[f].test(x.s))).length>=3;
     const dateRe=/\d{1,4}[-\/.]\d{1,2}[-\/.]\d{2,4}|\d{1,2}[ -][A-Za-z]{3,}[ -]\d{2,4}|^\d{1,2}\/\d{1,2}$/;
@@ -313,10 +316,10 @@ function drawDet(){
   const q=R;
   const one=(l,k)=>l.length?`<table><tr><th>Tanggal</th><th>Keterangan</th><th class='n'>Jumlah</th><th>Masuk laporan sebagai</th><th>Alasan belum cocok</th></tr>${l.map(x=>`<tr><td>${dstr(x.day)}</td><td>${esc(x.desc)}</td><td class='n'>${fmt(x.amt)}</td><td><select data-k='${k}${x.i}' onchange='setCat(this.dataset.k,this.value)'>${optHtml(q.cat[k+x.i])}</select></td><td style='font-size:12px;color:var(--mut);min-width:240px'>${esc(whyNot(x,k))}</td></tr>`).join('')}</table>`:`<div class='empty'>Tidak ada transaksi di sini.</div>`;
   const mt=q.match.length?`<table><tr><th>Tgl A</th><th>Keterangan A</th><th class='n'>Jumlah A</th><th>Tgl B</th><th>Keterangan B</th><th class='n'>Jumlah B</th><th>Status</th></tr>${q.match.map(p=>`<tr><td>${dstr(p.a.day)}</td><td>${esc(p.a.desc)}</td><td class='n'>${fmt(p.a.amt)}</td><td>${dstr(p.b.day)}</td><td>${esc(p.b.desc)}</td><td class='n'>${fmt(p.b.amt)}</td><td><span class='tag ${p.dd===0?'t1':'t2'}'>${p.dd===0?'Tanggal sama':'Beda '+p.dd+' hari'}</span></td></tr>`).join('')}</table>`:`<div class='empty'>Belum ada transaksi yang cocok.</div>`;
-  $('det').innerHTML=`<h2>Rincian transaksi</h2><div class='tabs'>${[['m','Cocok ('+q.match.length+')'],['a','Hanya di A ('+q.oa.length+')'],['b','Hanya di B ('+q.ob.length+')'],['x','Data A ('+q.A.length+')'],['y','Data B ('+q.B.length+')']].map(([k,l])=>`<button class='${tab===k?'on':''}' data-t='${k}' onclick='tab=this.dataset.t;drawDet()'>${l}</button>`).join('')}</div><div class='card wrap'>${tab==='m'?mt:tab==='x'?allT(q.A):tab==='y'?allT(q.B):one(tab==='a'?q.oa:q.ob,tab==='a'?'A':'B')}</div>`}
+  $('det').innerHTML=`<h2>Rincian transaksi</h2><div class='row noprint' style='margin:0 0 10px'><button onclick='dlRinci()'>Unduh Excel (rincian)</button><button class='ghost' onclick='pdfRinci()'>Unduh PDF (rincian)</button></div><div class='tabs'>${[['t','Rincian (template)'],['m','Cocok ('+q.match.length+')'],['a','Hanya di A ('+q.oa.length+')'],['b','Hanya di B ('+q.ob.length+')'],['x','Data A ('+q.A.length+')'],['y','Data B ('+q.B.length+')']].map(([k,l])=>`<button class='${tab===k?'on':''}' data-t='${k}' onclick='tab=this.dataset.t;drawDet()'>${l}</button>`).join('')}</div><div class='card wrap'>${tab==='t'?tplHtml():tab==='m'?mt:tab==='x'?allT(q.A):tab==='y'?allT(q.B):one(tab==='a'?q.oa:q.ob,tab==='a'?'A':'B')}</div>`}
 function render(){
   const q=R;
-  if(!q.init){q.init=1;groupMatch(q);q.cat={};q.oa.forEach(x=>q.cat['A'+x.i]=(q.pre&&q.pre['A'+x.i])||guess('A',x));q.ob.forEach(x=>q.cat['B'+x.i]=guess('B',x));q.sA=lastBal(q.A)??'';q.sB=lastBal(q.B)??'';q.co=findCo();q.per=findPer()}
+  if(!q.init){q.init=1;tab='t';groupMatch(q);q.cat={};q.oa.forEach(x=>q.cat['A'+x.i]=(q.pre&&q.pre['A'+x.i])||guess('A',x));q.ob.forEach(x=>q.cat['B'+x.i]=guess('B',x));q.sA=lastBal(q.A)??'';q.sB=lastBal(q.B)??'';q.co=findCo();q.per=findPer()}
   $('out').innerHTML=`<div class='card'><h2>Data laporan</h2><div class='set'><div style='flex:1;min-width:220px'><label for='co'>Nama perusahaan</label><input type='text' id='co'></div><div style='min-width:180px'><label for='per'>Periode</label><input type='text' id='per'></div><div><label for='sA'>Saldo akhir pembukuan (A)</label><input type='number' id='sA' step='any' style='width:170px'></div><div><label for='sB'>Saldo akhir bank (B)</label><input type='number' id='sB' step='any' style='width:170px'></div></div></div><div id='rep'></div><div id='det'></div>`;
   ['co','per','sA','sB'].forEach(id=>{const e=$(id);e.value=q[id];e.oninput=()=>{q[id]=e.type==='number'?(e.value===''?'':+e.value):e.value;drawRep()}});
   drawRep();drawDet();
@@ -382,6 +385,7 @@ function clean(k){
 function extract(k){
   const g=f=>{const e=$(k+'_'+f);return e?+e.value:-1},c={date:g('date'),desc:g('desc'),amt:g('amt'),deb:g('deb'),kre:g('kre'),bal:g('bal'),dc:g('dc')};
   const fl=k==='A'&&$('flipA').checked,rows=S[k].rows,out=[];
+  const hd0=S[k].headers,usd=new Set(Object.values(c)),pk=re=>hd0.map((h,j)=>j).filter(j=>re.test(String(hd0[j]))&&!usd.has(j)),rf=pk(REF),tp0=pk(TYP),cu0=pk(CUR),pt0=pk(PTY),gv=(r,j)=>j==null?'':String(r[j]??'').trim(),ex=r=>({ref:gv(r,rf[0]),ref2:gv(r,rf[1]),typ:gv(r,tp0[0])||gv(r,pt0[0]),cur:gv(r,cu0[0])});
   const ds=c.date>=0?rows.map(r=>day(r[c.date])).filter(x=>x!=null):[],asc=!ds.length||ds[0]<=ds[ds.length-1];
   rows.forEach((r,i)=>{
     let amt=NaN;
@@ -391,7 +395,7 @@ function extract(k){
     else if(c.deb>=0||c.kre>=0){const d=c.deb>=0?num(r[c.deb]):NaN,kr=c.kre>=0?num(r[c.kre]):NaN;
       if(!(isNaN(d)&&isNaN(kr))){const dd=isNaN(d)?0:Math.abs(d),kk=isNaN(kr)?0:Math.abs(kr);amt=fl?dd-kk:kk-dd}}
     if(isNaN(amt))return;
-    out.push({i,day:c.date>=0?day(r[c.date]):null,desc:c.desc>=0?String(r[c.desc]):'',amt,b:c.bal>=0?num(r[c.bal]):null});
+    out.push({i,day:c.date>=0?day(r[c.date]):null,desc:c.desc>=0?String(r[c.desc]):'',amt,b:c.bal>=0?num(r[c.bal]):null,...ex(r)});
   });
   return chainFix(out,S[k].open);
 }
@@ -590,7 +594,7 @@ function printHtml(){
   const q=R,sk=skipRecon();
   const mt=q.match.length?`<table><tr><th>Tgl A</th><th>Keterangan A</th><th class='n'>Jumlah A</th><th>Tgl B</th><th>Keterangan B</th><th class='n'>Jumlah B</th><th>Status</th></tr>${q.match.map(p=>`<tr><td>${dstr(p.a.day)}</td><td>${esc(p.a.desc)}</td><td class='n'>${fmt(p.a.amt)}</td><td>${dstr(p.b.day)}</td><td>${esc(p.b.desc)}</td><td class='n'>${fmt(p.b.amt)}</td><td>${(p.a.i===-1||p.b.i===-1)?'Gabungan':p.dd===0?'Tanggal sama':'Beda '+p.dd+' hari'}</td></tr>`).join('')}</table>`:`<p>Tidak ada.</p>`;
   const un=(l,k)=>l.length?`<table><tr><th>Tanggal</th><th>Keterangan</th><th class='n'>Jumlah</th><th>Masuk laporan sebagai</th></tr>${l.map(x=>`<tr><td>${dstr(x.day)}</td><td>${esc(x.desc)}</td><td class='n'>${fmt(x.amt)}</td><td>${sk?'-':esc(catName(q.cat[k+x.i]))}</td></tr>`).join('')}</table>`:`<p>Tidak ada.</p>`;
-  return `<div class='printonly'><h2>Rincian transaksi</h2><h3>Transaksi cocok (${q.match.length})</h3>${mt}<h3>Hanya di pembukuan perusahaan (${q.oa.length})</h3>${un(q.oa,'A')}<h3>Hanya di bank (${q.ob.length})</h3>${un(q.ob,'B')}</div>`}
+  return `<div class='printonly'><h2>Rincian transaksi</h2>${tplHtml()}</div>`}
 {const _d2=drawRep;drawRep=function(){_d2();$('rep').insertAdjacentHTML('beforeend',printHtml())}}
 function whyNot(x,k){
   const other=k==='A'?R.ob:R.oa;
@@ -602,6 +606,75 @@ function whyNot(x,k){
   if(da<.005&&x.amt*best.amt<0)return 'Nominal sama tetapi arah berlawanan (masuk/keluar)'+w;
   if(da<.005)return (dd>31?'Nominal sama tetapi tanggal berbeda '+dd+' hari (lebih dari 31 hari)':'Nominal sama (tanggal beda '+dd+' hari) tetapi ambigu dengan transaksi lain dan keterangan tidak mirip')+w;
   return 'Tidak ada nominal yang sama. Terdekat selisih Rp '+fmt(da)+w;
+}
+const REF=/ft ?number|reference|\bref\b|journal|bukti|bkk|bkm|voucher|no\.? ?trans|notrans|no\.? ?trx|nomor/i,TYP=/tipe|jenis|kategori|type|category/i,CUR=/curr|mata uang/i,PTY=/dibayar|diterima|payee|pihak|kepada/i;
+function tplRows(){
+  const q=R,rows=[];
+  q.match.forEach(p=>rows.push({b:p.b,a:p.a,ok:true}));
+  q.ob.forEach(x=>rows.push({b:x,a:null,ok:false}));
+  q.oa.forEach(x=>rows.push({b:null,a:x,ok:false}));
+  const dk=r=>r.b&&r.b.day!=null?r.b.day:(r.a&&r.a.day!=null?r.a.day:1e9);
+  rows.sort((x,y)=>dk(x)-dk(y));
+  const sum=l=>l.reduce((s,x)=>s+x.amt,0),r2=n=>Math.round(n*100)/100;
+  return {rows,openB:q.sB===''||q.sB==null?null:r2((+q.sB)-sum(q.B)),openA:q.sA===''||q.sA==null?null:r2((+q.sA)-sum(q.A))};
+}
+function tplHtml(){
+  const T=tplRows(),f=n=>n==null?'':n<0?`<span class='neg'>(${fmt(-n)})</span>`:fmt(n),r2=n=>Math.round(n*100)/100;
+  let tb=0,ta=0,td=0;
+  const body=T.rows.map(r=>{const b=r.b,a=r.a,d=r2((b?b.amt:0)-(a?a.amt:0)),g=r.ok?'tg':'';tb+=b?b.amt:0;ta+=a?a.amt:0;td+=d;
+    return `<tr><td>${b?dstr(b.day):''}</td><td>${esc(b&&b.ref||'')}</td><td>${esc(b?b.desc:'')}</td><td>${b?esc(b.cur||'IDR'):''}</td><td class='n ${g}'>${f(b?b.amt:null)}</td><td class='n tp'>${f(d)}</td><td class='n ${g}'>${f(a?a.amt:null)}</td><td>${a?dstr(a.day):''}</td><td>${esc(a&&a.ref||'')}</td><td>${esc(a&&a.ref2||'')}</td><td>${esc(a&&a.typ||'')}</td><td>${esc(a?a.desc:'')}</td></tr>`}).join('');
+  const hd=['Tanggal','No. Referensi','Keterangan','Mata Uang','BANK','Selisih','PEMBUKUAN','Tanggal','No. Bukti','No. Transaksi','Tipe / Pihak','Keterangan'];
+  const so=`<p class='hd'>Saldo Awal Bank: ${T.openB==null?'-':fmt(T.openB)} &nbsp;&nbsp; Saldo Awal Pembukuan: ${T.openA==null?'-':fmt(T.openA)}</p>`;
+  return `<div class='tpl'>${so}<table><tr>${hd.map((h,i)=>`<th class='${i>3&&i<7?'n':''}'>${h}</th>`).join('')}</tr>${body}<tr class='tt'><td colspan='4'>Total</td><td class='n'>${f(r2(tb))}</td><td class='n'>${f(r2(td))}</td><td class='n'>${f(r2(ta))}</td><td colspan='5'></td></tr></table></div>`;
+}
+function crc32(b){let c,crc=-1;if(!crc32.t){crc32.t=[];for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crc32.t[n]=c}}for(let i=0;i<b.length;i++)crc=crc32.t[(crc^b[i])&255]^(crc>>>8);return (crc^-1)>>>0}
+function zipStore(files){
+  const te=new TextEncoder(),ch=[],cd=[],u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];let off=0;
+  files.forEach(([name,data])=>{const nb=te.encode(name),db=te.encode(data),crc=crc32(db);
+    const lh=[0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)];
+    ch.push(new Uint8Array(lh),nb,db);
+    cd.push([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off),...nb]);
+    off+=lh.length+nb.length+db.length});
+  const cdb=[].concat(...cd);ch.push(new Uint8Array(cdb));
+  ch.push(new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cdb.length),...u32(off),0,0]));
+  return new Blob(ch,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlsxBlob(grid,widths,merges,sheetName){
+  const x2=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),cn=i=>String.fromCharCode(65+i);
+  const rows=grid.map((r,ri)=>`<row r="${ri+1}">${r.map((c,ci)=>{if(c==null)return '';const a=cn(ci)+(ri+1),s=c.s||0;if(typeof c.v==='number'&&isFinite(c.v))return `<c r="${a}" s="${s}"><v>${c.v}</v></c>`;if(c.v===''||c.v==null)return `<c r="${a}" s="${s}"/>`;return `<c r="${a}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${x2(c.v)}</t></is></c>`}).join('')}</row>`).join('');
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const sheet=`${H}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageSetup orientation="landscape"/></worksheet>`;
+  const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`,bd='<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>';
+  const xf=(nf,fo,fi,bo,al)=>`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${al?' applyAlignment="1">'+al+'</xf>':'/>'}`;
+  const styles=`${H}<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00_);[Red](#,##0.00)"/></numFmts><fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('FFD9D9D9')}${fill('FFC6E0B4')}${fill('FFF8CBAD')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10">${xf(0,0,0,0)}${xf(0,1,2,1,'<alignment horizontal="center" vertical="center" wrapText="1"/>')}${xf(0,0,0,1,'<alignment vertical="top" wrapText="1"/>')}${xf(164,0,0,1)}${xf(164,0,3,1)}${xf(164,0,4,1)}${xf(0,1,0,0)}${xf(0,1,2,1)}${xf(164,1,2,1)}${xf(164,1,0,0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const wb=`${H}<workbook ${NS} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x2(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const RN='xmlns="http://schemas.openxmlformats.org/package/2006/relationships"',RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+  return zipStore([
+    ['[Content_Types].xml',`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels',`${H}<Relationships ${RN}><Relationship Id="rId1" Type="${RT}officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',wb],
+    ['xl/_rels/workbook.xml.rels',`${H}<Relationships ${RN}><Relationship Id="rId1" Type="${RT}worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RT}styles" Target="styles.xml"/></Relationships>`],
+    ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',styles]]);
+}
+function dlRinci(){try{
+  const q=R,T=tplRows(),N=s=>({v:s,s:2}),r2=n=>Math.round(n*100)/100,G=[];
+  G.push([{v:q.co||'',s:6}],[{v:'Rincian Transaksi Rekonsiliasi - Periode '+(q.per||''),s:6}],[]);
+  G.push([null,null,{v:'Saldo Awal Bank',s:6},null,T.openB==null?null:{v:T.openB,s:9}]);
+  G.push([null,null,{v:'Saldo Awal Pembukuan',s:6},null,null,null,T.openA==null?null:{v:T.openA,s:9}],[]);
+  G.push(['Tanggal','No. Referensi','Keterangan','Mata Uang','BANK','Selisih','PEMBUKUAN','Tanggal','No. Bukti','No. Transaksi','Tipe / Pihak','Keterangan'].map(h=>({v:h,s:1})));
+  let tb=0,ta=0,td=0;
+  T.rows.forEach(r=>{const b=r.b,a=r.a,d=r2((b?b.amt:0)-(a?a.amt:0)),g=r.ok?4:3;tb+=b?b.amt:0;ta+=a?a.amt:0;td+=d;
+    G.push([N(b?dstr(b.day):''),N(b&&b.ref||''),N(b?b.desc:''),N(b?(b.cur||'IDR'):''),b?{v:b.amt,s:g}:{v:'',s:3},{v:d,s:5},a?{v:a.amt,s:g}:{v:'',s:3},N(a?dstr(a.day):''),N(a&&a.ref||''),N(a&&a.ref2||''),N(a&&a.typ||''),N(a?a.desc:'')])});
+  G.push([{v:'Total',s:7},{v:'',s:7},{v:'',s:7},{v:'',s:7},{v:r2(tb),s:8},{v:r2(td),s:8},{v:r2(ta),s:8},{v:'',s:7},{v:'',s:7},{v:'',s:7},{v:'',s:7},{v:'',s:7}]);
+  const blob=xlsxBlob(G,[12,22,48,8,18,16,18,12,24,22,26,48],['A1:L1','A2:L2'],'Rincian Transaksi');
+  const fn='Rincian_Transaksi_'+String(q.co||'').replace(/[^A-Za-z0-9]+/g,'_')+'.xlsx';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);
+}catch(e){alert('Unduhan gagal: '+e.message+'. Buka file HTML langsung di browser atau di situs Anda.')}}
+function pdfRinci(){
+  const q=R,w=window.open('','_blank');
+  if(!w){alert('Pop-up diblokir. Izinkan pop-up untuk situs ini, atau pakai tombol Cetak / simpan PDF di atas laporan.');return}
+  w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Rincian Transaksi</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial,sans-serif;color:#000;margin:0}h1{font-size:14px;margin:0 0 2px}p{margin:0 0 6px}.hd{font-weight:700}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px 4px;vertical-align:top}th{background:#d9d9d9}.n{text-align:right;white-space:nowrap}.tg{background:#c6e0b4}.tp{background:#f8cbad}.neg{color:#c00000}.tt td{font-weight:700;background:#d9d9d9}</style></head><body><h1>${esc(q.co)}</h1><p>Rincian Transaksi Rekonsiliasi - Periode ${esc(q.per)}</p>${tplHtml()}</body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
 function allT(l){return l.length?`<table><tr><th>Tanggal</th><th>Keterangan</th><th class='n'>Jumlah</th><th class='n'>Saldo</th></tr>${l.map(x=>`<tr><td>${dstr(x.day)}</td><td>${esc(x.desc)}</td><td class='n'>${fmt(x.amt)}</td><td class='n'>${x.b!=null&&!isNaN(x.b)?fmt(x.b):''}</td></tr>`).join('')}</table>`:`<div class='empty'>Tidak ada data.</div>`}
 function groupMatch(q){
