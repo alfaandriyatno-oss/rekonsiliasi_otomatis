@@ -69,7 +69,7 @@ td select{min-width:230px}
 @media print{:root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#fff;--card:#fff;--ink:#000;--line:#bbb;--mut:#333;--okbg:#fff;--okbg:#fff;--badbg:#fff;color-scheme:light}main>h1,main>p.sub,main>.grid,main>.card,#out>.card:first-child,#det,.noprint{display:none!important}body{background:#fff}.rpt{break-inside:avoid}#rep>*:not(.rpt):not(.printonly){display:none!important}.printonly{display:block!important}.printonly table{font-size:10.5px;min-width:0}.printonly h2,.printonly h3{break-after:avoid;margin:14px 0 6px}.printonly h2{font-size:17px}.printonly h3{font-size:13px}}
 .printonly{display:none}
 @page{size:A4 landscape;margin:10mm}
-.tpl{overflow-x:auto}.tpl table{font-size:12px;min-width:1150px}.tpl th{background:#d9d9d9;color:#000;position:static}.tpl td,.tpl th{border:1px solid var(--line);padding:5px 7px}.tg{background:#C6E0B4;color:#000}.tp{background:#F8CBAD;color:#000}.neg{color:#d32f2f}.tt td{font-weight:700;background:#d9d9d9;color:#000}.tpl .hd{font-weight:600;margin:0 0 8px}.tpl td:nth-child(1),.tpl td:nth-child(8){white-space:nowrap}
+.tpl{overflow-x:auto}.tpl table{font-size:12px;min-width:1150px}.tpl th{background:#d9d9d9;color:#000;position:static}.tpl td,.tpl th{border:1px solid var(--line);padding:5px 7px}.tg{background:#C6E0B4;color:#000}.tp{background:#F8CBAD;color:#000}.neg{color:#d32f2f}.tt td{font-weight:700;background:#d9d9d9;color:#000}.tpl .hd{font-weight:600;margin:0 0 8px}.tpl td:nth-child(1),.tpl td:nth-child(8){white-space:nowrap}.sec td{font-weight:700;background:#ececec;color:#000;text-transform:uppercase;letter-spacing:.02em}.tpl select{min-width:110px}
 @media print{.printonly .tpl table{min-width:0;font-size:8.5px}.tpl td,.tpl th{padding:2px 4px;border-color:#888}.printonly .tpl{overflow:visible}}
 </style>
 </head>
@@ -575,7 +575,7 @@ function looseMatch(q){
 function manyMatch(q){
   const dtw=Math.max(+$('dt').value||0,10);
   const subs=(l,mk)=>{const r=[];const go=(i,s,sum)=>{if(s.length)r.push({it:s.slice(),sum});if(s.length>=mk)return;for(let j=i;j<l.length;j++){if(s.length&&Math.sign(l[j].amt)!==Math.sign(s[0].amt))continue;s.push(l[j]);go(j+1,s,sum+l[j].amt);s.pop()}};go(0,[],0);return r};
-  const grp=l=>{if(l.length===1)return l[0];const d=l.map(x=>x.day).filter(x=>x!=null);return {i:-1,day:d.length?Math.min(...d):null,desc:'['+l.length+' transaksi] '+l.map(x=>x.desc).join(' + '),amt:l.reduce((s,x)=>s+x.amt,0)}};
+  const grp=l=>{if(l.length===1)return l[0];const d=l.map(x=>x.day).filter(x=>x!=null);return {members:l,i:-1,day:d.length?Math.min(...d):null,desc:'['+l.length+' transaksi] '+l.map(x=>x.desc).join(' + '),amt:l.reduce((s,x)=>s+x.amt,0)}};
   for(let g=0;g<20;g++){
     const A=q.oa.slice(0,30),B=q.ob.slice(0,30);if(A.length<2||B.length<2)return;
     const mb=new Map();subs(B,3).forEach(s=>{const k=Math.round(s.sum*100);if(!mb.has(k))mb.set(k,[]);mb.get(k).push(s)});
@@ -594,7 +594,7 @@ function printHtml(){
   const q=R,sk=skipRecon();
   const mt=q.match.length?`<table><tr><th>Tgl A</th><th>Keterangan A</th><th class='n'>Jumlah A</th><th>Tgl B</th><th>Keterangan B</th><th class='n'>Jumlah B</th><th>Status</th></tr>${q.match.map(p=>`<tr><td>${dstr(p.a.day)}</td><td>${esc(p.a.desc)}</td><td class='n'>${fmt(p.a.amt)}</td><td>${dstr(p.b.day)}</td><td>${esc(p.b.desc)}</td><td class='n'>${fmt(p.b.amt)}</td><td>${(p.a.i===-1||p.b.i===-1)?'Gabungan':p.dd===0?'Tanggal sama':'Beda '+p.dd+' hari'}</td></tr>`).join('')}</table>`:`<p>Tidak ada.</p>`;
   const un=(l,k)=>l.length?`<table><tr><th>Tanggal</th><th>Keterangan</th><th class='n'>Jumlah</th><th>Masuk laporan sebagai</th></tr>${l.map(x=>`<tr><td>${dstr(x.day)}</td><td>${esc(x.desc)}</td><td class='n'>${fmt(x.amt)}</td><td>${sk?'-':esc(catName(q.cat[k+x.i]))}</td></tr>`).join('')}</table>`:`<p>Tidak ada.</p>`;
-  return `<div class='printonly'><h2>Rincian transaksi</h2>${tplHtml()}</div>`}
+  return `<div class='printonly'><h2>Rincian transaksi</h2>${tplHtml(true)}</div>`}
 {const _d2=drawRep;drawRep=function(){_d2();$('rep').insertAdjacentHTML('beforeend',printHtml())}}
 function whyNot(x,k){
   const other=k==='A'?R.ob:R.oa;
@@ -673,9 +673,85 @@ function dlRinci(){try{
 function pdfRinci(){
   const q=R,w=window.open('','_blank');
   if(!w){alert('Pop-up diblokir. Izinkan pop-up untuk situs ini, atau pakai tombol Cetak / simpan PDF di atas laporan.');return}
-  w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Rincian Transaksi</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial,sans-serif;color:#000;margin:0}h1{font-size:14px;margin:0 0 2px}p{margin:0 0 6px}.hd{font-weight:700}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px 4px;vertical-align:top}th{background:#d9d9d9}.n{text-align:right;white-space:nowrap}.tg{background:#c6e0b4}.tp{background:#f8cbad}.neg{color:#c00000}.tt td{font-weight:700;background:#d9d9d9}</style></head><body><h1>${esc(q.co)}</h1><p>Rincian Transaksi Rekonsiliasi - Periode ${esc(q.per)}</p>${tplHtml()}</body></html>`);
+  w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Rincian Transaksi</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial,sans-serif;color:#000;margin:0}h1{font-size:14px;margin:0 0 2px}p{margin:0 0 6px}.hd{font-weight:700}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:3px 4px;vertical-align:top}th{background:#d9d9d9}.n{text-align:right;white-space:nowrap}.tg{background:#c6e0b4}.tp{background:#f8cbad}.neg{color:#c00000}.tt td{font-weight:700;background:#d9d9d9}.sec td{font-weight:700;background:#ececec;text-transform:uppercase}</style></head><body><h1>${esc(q.co)}</h1><p>Rincian Transaksi Rekonsiliasi - Periode ${esc(q.per)}</p>${tplHtml(true)}</body></html>`);
   w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
+function rowKey(r){return (r.b?'B'+r.b.i+':'+r.b.amt+':'+r.b.day:'')+'|'+(r.a?'A'+r.a.i+':'+r.a.amt+':'+r.a.day:'')}
+function setSect(k,v){R.sect=R.sect||{};R.sect[k]=v;drawRep();drawDet()}
+function secOf(r,sm){
+  const key=rowKey(r);if(R.sect&&R.sect[key])return R.sect[key];
+  const its=[],cat=[];
+  [['B',r.b],['A',r.a]].forEach(([k,x])=>{if(!x)return;(x.members||[x]).forEach(m=>{its.push(m);const c=R.cat[k+m.i];if(c)cat.push(c)})});
+  if(cat.includes('jg'))return 'jg';
+  if(cat.includes('adm')||cat.includes('tanggung'))return 'adm';
+  const t=its.map(x=>x.desc).join(' ');
+  if(/biaya|admin|\badm\b|provisi|materai|charge|emfts|by trx|txn ke|beban/i.test(t)||(/\b(pajak|pph)\b/i.test(t)&&!/pembayaran|bayar|final|masa|ssp|mpn|negara/i.test(t)))return 'adm';
+  if(/bunga|jasa giro|interest/i.test(t))return 'jg';
+  if(its.length&&its.every(x=>Math.abs(x.amt)<=10000&&sm[Math.abs(x.amt)]>=2))return 'adm';
+  return 'x'}
+function expRow(r){
+  const bm=r.b?(r.b.members||[r.b]):[],am=r.a?(r.a.members||[r.a]):[],n=Math.max(bm.length,am.length,1),sm=l=>l.reduce((s,x)=>s+x.amt,0),out=[];
+  for(let i=0;i<n;i++)out.push({b:bm[i]||null,a:am[i]||null,ok:r.ok,gd:i===0?Math.round((sm(bm)-sm(am))*100)/100:null,key:i===0?rowKey(r):null});
+  return out}
+function tplRows(){
+  const q=R,base=[];
+  q.match.forEach(p=>base.push({b:p.b,a:p.a,ok:true}));
+  q.ob.forEach(x=>base.push({b:x,a:null,ok:false}));
+  q.oa.forEach(x=>base.push({b:null,a:x,ok:false}));
+  const dk=r=>r.b&&r.b.day!=null?r.b.day:(r.a&&r.a.day!=null?r.a.day:1e9);
+  base.sort((x,y)=>dk(x)-dk(y));
+  const sm={};[...q.A,...q.B].forEach(x=>{const k=Math.abs(x.amt);if(k<=10000)sm[k]=(sm[k]||0)+1});
+  const S={x:[],jg:[],adm:[]},r2=n=>Math.round(n*100)/100,sum=l=>l.reduce((s,x)=>s+x.amt,0);
+  base.forEach(r=>{const s=secOf(r,sm);if(s==='x')S.x.push({...r,gd:r2((r.b?r.b.amt:0)-(r.a?r.a.amt:0)),key:rowKey(r)});else expRow(r).forEach(e=>S[s].push(e))});
+  return {S,openB:q.sB===''||q.sB==null?null:r2((+q.sB)-sum(q.B)),openA:q.sA===''||q.sA==null?null:r2((+q.sA)-sum(q.A))};
+}
+function secTot(rows){let tb=0,ta=0,td=0;rows.forEach(r=>{tb+=r.b?r.b.amt:0;ta+=r.a?r.a.amt:0;td+=r.gd||0});const r2=n=>Math.round(n*100)/100;return [r2(tb),r2(td),r2(ta)]}
+const SECT=[['x','','Total Transaksi Lainnya'],['jg','Pendapatan Jasa Giro / Bunga','Total Pendapatan Jasa Giro / Bunga'],['adm','Biaya Admin & Pajak Bank','Total Biaya Admin & Pajak Bank']];
+function tplHtml(ns){
+  const T=tplRows(),f=n=>n==null?'':n<0?`<span class='neg'>(${fmt(-n)})</span>`:fmt(n),cols=ns?12:13;
+  const sel=(r,sc)=>`<select data-k='${r.key}' onchange='setSect(this.dataset.k,this.value)'>${[['x','Transaksi'],['jg','Jasa giro'],['adm','Biaya admin']].map(([v,l])=>`<option value='${v}'${v===sc?' selected':''}>${l}</option>`).join('')}</select>`;
+  const rowH=(r,sc)=>{const b=r.b,a=r.a,g=r.ok?'tg':'';return `<tr><td>${b?dstr(b.day):''}</td><td>${esc(b&&b.ref||'')}</td><td>${esc(b?b.desc:'')}</td><td>${b?esc(b.cur||'IDR'):''}</td><td class='n ${g}'>${f(b?b.amt:null)}</td><td class='n tp'>${f(r.gd)}</td><td class='n ${g}'>${f(a?a.amt:null)}</td><td>${a?dstr(a.day):''}</td><td>${esc(a&&a.ref||'')}</td><td>${esc(a&&a.ref2||'')}</td><td>${esc(a&&a.typ||'')}</td><td>${esc(a?a.desc:'')}</td>${ns?'':`<td>${r.key?sel(r,sc):''}</td>`}</tr>`};
+  let all=[0,0,0],body='';
+  SECT.forEach(([sc,title,label])=>{const rows=T.S[sc];if(!rows.length)return;const t=secTot(rows);all=all.map((v,i)=>v+t[i]);
+    body+=(title?`<tr class='sec'><td colspan='${cols}'>${title}</td></tr>`:'')+rows.map(r=>rowH(r,sc)).join('')+`<tr class='tt'><td colspan='4'>${label}</td><td class='n'>${f(t[0])}</td><td class='n'>${f(t[1])}</td><td class='n'>${f(t[2])}</td><td colspan='${cols-7}'></td></tr>`});
+  const r2=n=>Math.round(n*100)/100;
+  body+=`<tr class='tt'><td colspan='4'>TOTAL KESELURUHAN</td><td class='n'>${f(r2(all[0]))}</td><td class='n'>${f(r2(all[1]))}</td><td class='n'>${f(r2(all[2]))}</td><td colspan='${cols-7}'></td></tr>`;
+  const hd=['Tanggal','No. Referensi','Keterangan','Mata Uang','BANK','Selisih','PEMBUKUAN','Tanggal','No. Bukti','No. Transaksi','Tipe / Pihak','Keterangan'].concat(ns?[]:['Bagian']);
+  const so=`<p class='hd'>Saldo Awal Bank: ${T.openB==null?'-':fmt(T.openB)} &nbsp;&nbsp; Saldo Awal Pembukuan: ${T.openA==null?'-':fmt(T.openA)}</p>`;
+  return `<div class='tpl'>${so}<table><tr>${hd.map((h,i)=>`<th class='${i>3&&i<7?'n':''}'>${h}</th>`).join('')}</tr>${body}</table></div>`;
+}
+function dlRinci(){try{
+  const q=R,T=tplRows(),N=s=>({v:s,s:2}),r2=n=>Math.round(n*100)/100,G=[],E=()=>({v:'',s:2}),M=[];
+  G.push([{v:q.co||'',s:6}],[{v:'Rincian Transaksi Rekonsiliasi - Periode '+(q.per||''),s:6}],[]);
+  G.push([null,null,{v:'Saldo Awal Bank',s:6},null,T.openB==null?null:{v:T.openB,s:9}]);
+  G.push([null,null,{v:'Saldo Awal Pembukuan',s:6},null,null,null,T.openA==null?null:{v:T.openA,s:9}],[]);
+  G.push(['Tanggal','No. Referensi','Keterangan','Mata Uang','BANK','Selisih','PEMBUKUAN','Tanggal','No. Bukti','No. Transaksi','Tipe / Pihak','Keterangan'].map(h=>({v:h,s:1})));
+  let all=[0,0,0];
+  const tot=(label,t)=>[{v:label,s:7},{v:'',s:7},{v:'',s:7},{v:'',s:7},{v:t[0],s:8},{v:t[1],s:8},{v:t[2],s:8},{v:'',s:7},{v:'',s:7},{v:'',s:7},{v:'',s:7},{v:'',s:7}];
+  SECT.forEach(([sc,title,label])=>{const rows=T.S[sc];if(!rows.length)return;const t=secTot(rows);all=all.map((v,i)=>v+t[i]);
+    if(title){G.push([{v:title.toUpperCase(),s:7},...Array(11).fill(0).map(()=>({v:'',s:7}))]);}
+    rows.forEach(r=>{const b=r.b,a=r.a,g=r.ok?4:3;
+      G.push([N(b?dstr(b.day):''),N(b&&b.ref||''),N(b?b.desc:''),N(b?(b.cur||'IDR'):''),b?{v:b.amt,s:g}:{v:'',s:3},r.gd==null?{v:'',s:5}:{v:r.gd,s:5},a?{v:a.amt,s:g}:{v:'',s:3},N(a?dstr(a.day):''),N(a&&a.ref||''),N(a&&a.ref2||''),N(a&&a.typ||''),N(a?a.desc:'')])});
+    G.push(tot(label,t))});
+  G.push(tot('TOTAL KESELURUHAN',all.map(r2)));
+  const blob=xlsxBlob(G,[12,22,48,8,18,16,18,12,24,22,26,48],['A1:L1','A2:L2'],'Rincian Transaksi');
+  const fn='Rincian_Transaksi_'+String(q.co||'').replace(/[^A-Za-z0-9]+/g,'_')+'.xlsx';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);
+}catch(e){alert('Unduhan gagal: '+e.message+'. Buka file HTML langsung di browser atau di situs Anda.')}}
+function kindOf(x,side,sm){
+  const c=R.cat[side+x.i];if(c==='jg')return 'jg';if(c==='adm'||c==='tanggung')return 'adm';
+  if(x.syn)return 'x';
+  const t=x.desc;
+  if(/biaya|admin|\badm\b|provisi|materai|charge|emfts|by trx|txn ke|beban/i.test(t)||(/\b(pajak|pph)\b/i.test(t)&&!/pembayaran|bayar|final|masa|ssp|mpn|negara/i.test(t)))return 'adm';
+  if(/bunga|jasa giro|interest/i.test(t))return 'jg';
+  if(Math.abs(x.amt)<=10000&&sm[Math.abs(x.amt)]>=4)return 'adm';
+  return 'x'}
+function secOf(r,sm){
+  const key=rowKey(r);if(R.sect&&R.sect[key])return R.sect[key];
+  const comp=(r.b&&r.b.members)||(r.a&&r.a.members),ks=[];
+  [['B',r.b],['A',r.a]].forEach(([s,x])=>{if(x)(x.members||[x]).forEach(m=>ks.push(kindOf(m,s,sm)))});
+  if(comp)return ks.every(k=>k===ks[0])?ks[0]:'x';
+  return ks.find(k=>k!=='x')||'x'}
 function allT(l){return l.length?`<table><tr><th>Tanggal</th><th>Keterangan</th><th class='n'>Jumlah</th><th class='n'>Saldo</th></tr>${l.map(x=>`<tr><td>${dstr(x.day)}</td><td>${esc(x.desc)}</td><td class='n'>${fmt(x.amt)}</td><td class='n'>${x.b!=null&&!isNaN(x.b)?fmt(x.b):''}</td></tr>`).join('')}</table>`:`<div class='empty'>Tidak ada data.</div>`}
 function groupMatch(q){
   signFix(q);looseMatch(q);
@@ -689,7 +765,7 @@ function groupMatch(q){
         for(let j=i;j<P.length&&!r;j++){if(sum+v(P[j])>v(x)+tol)continue;sel.push(P[j]);go(j+1,sel,sum+v(P[j]));sel.pop()}};
       go(0,[],0);if(r)return r}
     return null};
-  const mk=l=>{const d=l.map(x=>x.day).filter(x=>x!=null);return {i:-1,day:d.length?Math.min(...d):null,desc:'['+l.length+' transaksi] '+l.map(x=>x.desc).join(' + '),amt:l.reduce((s,x)=>s+x.amt,0)}};
+  const mk=l=>{const d=l.map(x=>x.day).filter(x=>x!=null);return {members:l,i:-1,day:d.length?Math.min(...d):null,desc:'['+l.length+' transaksi] '+l.map(x=>x.desc).join(' + '),amt:l.reduce((s,x)=>s+x.amt,0)}};
   let ch=true;
   while(ch){ch=false;
     for(const [xs,ys,side] of [[q.ob,q.oa,'b'],[q.oa,q.ob,'a']]){
